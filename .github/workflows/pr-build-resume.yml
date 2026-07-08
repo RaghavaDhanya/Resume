@@ -1,0 +1,39 @@
+name: PR Build Resume PDF
+
+# Uses `pull_request` (NOT `pull_request_target`). With `pull_request`, the
+# workflow runs against the untrusted PR head commit but the GITHUB_TOKEN is
+# read-only for forked PRs and secrets are not exposed. This prevents untrusted
+# third-party code from escalating privileges or leaking secrets.
+on:
+  pull_request:
+    paths:
+      - "**.tex"
+      - ".github/workflows/pr-build-resume.yml"
+
+# Least privilege: this job only needs to read the repository contents.
+permissions:
+  contents: read
+
+# Avoid piling up redundant builds for the same PR.
+concurrency:
+  group: pr-build-resume-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compile LaTeX
+        uses: xu-cheng/latex-action@e2f99d4b3685b0da93f97e1b86ad8fab81105098 # v3
+        with:
+          root_file: RaghavaDhanya.tex
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resume-pdf
+          path: RaghavaDhanya.pdf
+          if-no-files-found: error
